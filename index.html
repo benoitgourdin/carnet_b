@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Carnet Billings">
+<meta name="theme-color" content="#fff8f4">
+<title>Carnet Billings</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f4,#1c1416);--card:light-dark(#fff,#281d20);--ink:light-dark(#2a1c1f,#f5eae7);--mute:light-dark(#7a6568,#b9a5a8);--line:light-dark(#eedfda,#3d2d31);--berry:light-dark(#a8324f,#ef8aa2);--soft:light-dark(#fbe9ec,#3a2229);--red:#d4483f;--green:#4c9a63;--yellow:#f0c64a;--ok:light-dark(#e3f2e7,#1e3326);--wait:light-dark(#fdeedc,#3b2c1b);--avoid:light-dark(#fbe1df,#3f1f1d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.scroll{overflow-x:auto}
+main{max-width:620px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.brand svg{width:30px;height:30px}
+#sync{font-size:13px;color:var(--mute)}
+</style>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="13" height="13" rx="4" fill="#d4483f"/><rect x="16" y="1" width="13" height="13" rx="4" fill="#4c9a63"/><rect x="1.5" y="16.5" width="12" height="12" rx="4" fill="#fff" stroke="#cdbdbf"/><rect x="16" y="16" width="13" height="13" rx="4" fill="#f0c64a"/></svg>Carnet Billings</div>
+  <span id="sync">Sur cet iPhone</span>
+</header>
+
+<style>
+.hero{border-radius:26px;padding:22px 20px 20px;margin-top:16px;background:var(--soft)}
+.hero.ok{background:var(--ok)}.hero.wait{background:var(--wait)}.hero.avoid{background:var(--avoid)}
+.hero .when{font-size:14px;font-weight:700;color:var(--mute)}
+.hero h1{font-size:clamp(30px,8vw,44px);font-weight:800;margin:8px 0 8px}
+.hero p{margin:0;max-width:60ch}
+.tag{display:inline-block;margin-top:12px;font-size:13px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.cta{display:block;width:100%;margin-top:18px;min-height:52px;border:0;border-radius:16px;background:var(--berry);color:light-dark(#fff,#2a1c1f);font-weight:800;font-size:17px}
+.banner{display:grid;gap:10px;background:var(--card);border:2px solid var(--berry);border-radius:20px;padding:16px;margin-top:14px}
+.banner .row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700}
+.btn.pri{background:var(--berry);border-color:var(--berry);color:light-dark(#fff,#2a1c1f)}
+</style>
+<section id="v-today"></section>
+
+<style>
+.grid{display:flex;flex-wrap:wrap;gap:8px 6px;margin-top:12px}
+.cell{display:grid;justify-items:center;gap:3px;width:40px}
+.cell small{font-size:13px;color:var(--mute);line-height:1}
+.st{position:relative;width:38px;height:38px;border-radius:10px;border:1.5px solid transparent;display:grid;place-items:center;padding:0;font-weight:800;font-size:14px}
+.st svg{width:20px;height:20px;fill:#c9a8b0}
+.s-rouge{background:var(--red);color:#fff}
+.s-vert{background:var(--green);color:#fff}
+.s-jaune{background:var(--yellow);color:#4a3a10}
+.s-blanc{background:#fff;border-color:#cdbdbf;color:#7a5a62}
+.s-vide{background:transparent;border:1.5px dashed var(--line);color:var(--mute)}
+.st.today{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--berry)}
+.st .cnt{position:absolute;inset:auto -6px -6px auto;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:var(--bg);font-size:13px;line-height:18px;padding:0 4px}
+.st .pk{position:absolute;inset:-7px auto auto -7px;width:20px;height:20px;border-radius:10px;background:var(--berry);color:light-dark(#fff,#2a1c1f);font-size:12px;line-height:20px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:16px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:5px}
+</style>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--soft);border-radius:16px;padding:12px 14px}
+.stat b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.stat span{font-size:14px;color:var(--mute)}
+.hist{margin-top:12px;padding-bottom:6px}
+.hrow{display:flex;gap:3px;align-items:center}
+.hlab{position:sticky;left:0;background:var(--card);font-size:14px;font-weight:700;padding:12px 0 6px;white-space:nowrap}
+.hlab span{font-weight:400;color:var(--mute)}
+.hc{flex:none;width:24px;height:24px;border-radius:6px;font-size:12px;padding:0;display:grid;place-items:center;font-weight:800;position:relative;border:1.5px solid transparent}
+.hc svg{width:14px;height:14px;fill:#c9a8b0}
+.hc.peak{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--berry)}
+.ruler .hc{background:none;color:var(--mute);font-weight:600;font-size:12px}
+</style>
+<section id="v-cycles" hidden></section>
+
+<style>
+.set h2{font-size:20px;font-weight:800}
+.set p,.set li{max-width:62ch}
+.set ul{padding-left:20px;margin:8px 0 0}
+.set li{margin:4px 0}
+.inline{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+input[type=date]{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);font-size:16px}
+.starts{list-style:none;padding:0!important}
+.starts li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0}
+</style>
+<section id="v-set" class="set" hidden></section>
+</main>
+
+<style>
+.sheet-bg{position:fixed;inset:0;background:rgb(20 10 12 / .45);display:none;z-index:20}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:620px;margin:0 auto;background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);max-height:92vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s ease}
+.open .sheet{transform:none}.open .sheet-bg{display:block}
+.sheet h2{font-size:22px;font-weight:800}
+.sheet .sub{color:var(--mute);font-size:14px;margin-top:2px}
+.fld{margin-top:16px}
+.fld>b{display:block;font-size:15px;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:grid;place-items:center;text-align:center;min-height:48px;padding:4px 6px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;line-height:1.15}
+.seg input:checked+label{background:var(--berry);border-color:var(--berry);color:light-dark(#fff,#2a1c1f)}
+.seg input:focus-visible+label{outline:3px solid var(--berry);outline-offset:2px}
+.tg{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-weight:700}
+.tg span small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.tg input{width:26px;height:26px;accent-color:var(--berry);flex:none}
+textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);font-size:16px;resize:vertical}
+.acts{display:flex;gap:8px;margin-top:16px}
+.acts .pri{flex:1}
+#f-err{color:var(--red);font-weight:700;font-size:14px;margin:10px 0 0;min-height:1em}
+</style>
+<div id="sheetwrap">
+  <div class="sheet-bg" id="sh-bg"></div>
+  <form class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="top"><div><h2 id="sh-title">Observation</h2><div class="sub" id="sh-sub"></div></div><button type="button" class="btn" id="sh-x" aria-label="Fermer">Fermer</button></div>
+    <div class="fld"><b>Sensation à la vulve</b>
+      <div class="seg">
+        <input type="radio" name="sens" id="se-sec" value="sec"><label for="se-sec">Sec</label>
+        <input type="radio" name="sens" id="se-hum" value="humide"><label for="se-hum">Humide</label>
+        <input type="radio" name="sens" id="se-mou" value="mouille"><label for="se-mou">Mouillé</label>
+        <input type="radio" name="sens" id="se-gli" value="glissant"><label for="se-gli">Glissant</label>
+      </div></div>
+    <div class="fld"><b>Aspect de la glaire</b>
+      <div class="seg">
+        <input type="radio" name="asp" id="as-rien" value="rien"><label for="as-rien">Rien</label>
+        <input type="radio" name="asp" id="as-opa" value="opaque"><label for="as-opa">Opaque, collant</label>
+        <input type="radio" name="asp" id="as-tra" value="transparent"><label for="as-tra">Transparent, filant</label>
+      </div></div>
+    <div class="fld"><b>Saignement</b>
+      <div class="seg">
+        <input type="radio" name="sang" id="sa-non" value=""><label for="sa-non">Aucun</label>
+        <input type="radio" name="sang" id="sa-leg" value="leger"><label for="sa-leg">Léger</label>
+        <input type="radio" name="sang" id="sa-abo" value="abondant"><label for="sa-abo">Abondant</label>
+      </div></div>
+    <label class="tg" for="f-rap"><span>Rapport ce jour<small>Le lendemain sera noté « masqué » (règle 2)</small></span><input type="checkbox" id="f-rap"></label>
+    <label class="tg" for="f-new"><span>1er jour des règles<small>Commence un nouveau cycle à cette date</small></span><input type="checkbox" id="f-new"></label>
+    <label class="tg" for="f-pk"><span>C’était le Sommet<small>Dernier jour de sensation glissante</small></span><input type="checkbox" id="f-pk"></label>
+    <div class="fld"><b>Note</b><textarea id="f-note" placeholder="Ce que vous avez ressenti, vu…"></textarea></div>
+    <p id="f-err" role="alert"></p>
+    <div class="acts"><button type="button" class="btn" id="f-del">Effacer</button><button type="submit" class="btn pri">Enregistrer</button></div>
+  </form>
+</div>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 6px);display:flex;justify-content:center}
+nav.tabs div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:480px}
+nav.tabs button{min-height:50px;border:0;border-radius:14px;background:none;font-weight:800;font-size:15px;color:var(--mute)}
+nav.tabs button[aria-current=page]{background:var(--soft);color:var(--berry)}
+</style>
+<nav class="tabs" aria-label="Sections"><div>
+  <button id="t-today" data-tab="today" aria-current="page">Aujourd’hui</button>
+  <button id="t-cycles" data-tab="cycles">Cycles</button>
+  <button id="t-set" data-tab="set">Réglages</button>
+</div></nav>
+
+<script>
+{
+/* ---------- dates (toujours en date locale) ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const todayS=()=>iso(new Date());
+const fShort=s=>parse(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const fLong=s=>{const t=parse(s).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});return t[0].toUpperCase()+t.slice(1)};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const BABY='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6.5" r="4"/><path d="M3.5 19c0-4.2 2.9-7 6.5-7s6.5 2.8 6.5 7z"/></svg>';
+const SENS={sec:'sec',humide:'humide',mouille:'mouillé',glissant:'glissant'};
+const ASP={rien:'rien',opaque:'opaque, collant',transparent:'transparent, filant'};
+
+/* ---------- état ---------- */
+const KEY='carnet-billings-v1';
+const S={days:{},meta:{starts:[],peaks:{},dismiss:{},bip:{type:'sec',sens:'humide',asp:'opaque'}}};
+const ui={tab:'today',edit:null,confirmDel:null};
+const normMeta=m=>({lastBackup:m.lastBackup||null,starts:[...(m.starts||[])].sort(),peaks:{...(m.peaks||{})},dismiss:{...(m.dismiss||{})},bip:{type:'sec',sens:'humide',asp:'opaque',...(m.bip||{})}});
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){S.days=j.days||{};S.meta=normMeta(j.meta||{})}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}};
+
+let storeOK=true;
+const putDay=()=>saveLocal(),delDay=()=>saveLocal(),putMeta=()=>saveLocal();
+function drawSync(){$('sync').textContent=storeOK?'Sur cet iPhone':'Enregistrement impossible'}
+
+/* ---------- cycles ---------- */
+function cycles(){
+  const t=todayS(),st=S.meta.starts.filter(s=>s<=t).sort();
+  return st.map((s,i)=>({start:s,end:i<st.length-1?add(st[i+1],-1):t,done:i<st.length-1}));
+}
+const cycleOf=d=>cycles().filter(c=>c.start<=d).pop()||null;
+const isFert=o=>!!o&&!o.sang&&(o.sens==='glissant'||o.asp==='transparent');
+function isBip(o){
+  if(!o||o.sang)return false;
+  const b=S.meta.bip;
+  return b.type==='sec'?(o.sens==='sec'&&o.asp==='rien'):(o.sens===b.sens&&o.asp===b.asp);
+}
+function stampOf(o,masked,pc){
+  if(!o)return'vide';
+  if(o.sang)return'rouge';
+  if(pc>=1){if(o.sens==='sec'&&o.asp==='rien')return'vert';return pc>=4?'jaune':'blanc'}
+  if(masked)return'blanc';
+  if(isBip(o))return S.meta.bip.type==='sec'?'vert':'jaune';
+  return'blanc';
+}
+
+/* Application des 4 règles, jour par jour, de façon prudente */
+function analyse(c){
+  const out=[],peak=S.meta.peaks[c.start]||null,t=todayS();
+  let state='bip',cnt=0,prevSex=false;
+  for(let n=1;;n++){
+    const date=add(c.start,n-1);if(date>c.end)break;
+    const o=S.days[date]||null,pc=peak&&date>peak?diff(peak,date):0;
+    const masked=prevSex&&!pc;
+    const r={date,n,o,pc,peak:date===peak,stamp:stampOf(o,masked,pc)};
+    if(pc>=4)r.st={k:'ok',h:'Infertile',t:'Règle du Sommet',s:'À partir du 4e jour après le Sommet, rapports possibles à tout moment, jusqu’aux prochaines règles.'};
+    else if(pc>=1)r.st={k:'wait',h:'Fertile, attendre',t:`Sommet + ${pc}`,s:pc===3?'Encore aujourd’hui. Demain matin commence la phase infertile (règle du Sommet).':'Comptez 3 jours après le Sommet ; les rapports sont possibles à partir du matin du 4e jour.'};
+    else if(!o){
+      if(date===t)r.st={k:'unk',h:'À observer',t:'En cours',s:'Observez la sensation et l’aspect au fil de la journée, puis notez ce soir. En attendant, pas de rapport.'};
+      else{state='wait';cnt=0;r.st={k:'unk',h:'Pas d’observation',t:'Prudence',s:'Un jour non noté est considéré comme potentiellement fertile ; le retour au BIP doit être recompté.'}}
+    }
+    else if(o.sang==='abondant')r.st={k:'avoid',h:'Éviter les rapports',t:'Règle 1',s:'Jours de règles abondantes : le saignement peut masquer une glaire fertile.'};
+    else if(o.sang==='leger'){state='wait';cnt=0;r.st={k:'wait',h:'Attendre',t:'Règle 3',s:'Un saignement léger est un changement par rapport au BIP : attendre de voir s’il revient.'}}
+    else if(masked)r.st={k:'wait',h:'Pas ce soir',t:'Règle 2',s:'Un soir sur deux : le lendemain d’un rapport, le liquide séminal peut masquer la glaire.'};
+    else if(isBip(o)){
+      if(state==='wait'){
+        cnt++;
+        if(cnt>=4){state='bip';r.st={k:'ok',h:'Rapport possible ce soir',t:'Règle 3, puis règle 2',s:'4e soir de retour au BIP. Ensuite, de nouveau un soir sur deux.'}}
+        else r.st={k:'wait',h:'Attendre',t:`Retour au BIP : jour ${cnt} sur 3`,s:'Après 3 jours complets de BIP, rapport possible le 4e soir.'};
+      }else r.st={k:'ok',h:'Rapport possible ce soir',t:'Règle 2 · BIP',s:'Vous êtes dans votre schéma de base. Le soir seulement, après une journée d’observation, et un soir sur deux.'};
+    }else{
+      state='wait';cnt=0;
+      r.st={k:'wait',h:o.sens==='glissant'?'Très fertile, attendre':'Changement, attendre',t:'Règle 3',s:'Différent de votre BIP : attendre. Si un Sommet se confirme, la règle du Sommet prendra le relais.'};
+    }
+    prevSex=!!(o&&o.rapport);
+    out.push(r);
+  }
+  return out;
+}
+function peakCandidate(c,rows){
+  if(S.meta.peaks[c.start])return null;
+  let cand=null;
+  for(let i=0;i<rows.length-1;i++)if(isFert(rows[i].o)&&rows[i+1].o&&!isFert(rows[i+1].o))cand=rows[i].date;
+  return cand&&S.meta.dismiss[c.start]!==cand?cand:null;
+}
+function stats(){
+  const cs=cycles().filter(c=>c.done).map(c=>{const len=diff(c.start,c.end)+1,p=S.meta.peaks[c.start];const pd=p?diff(c.start,p)+1:null;return{len,pd,post:pd?len-pd:null}});
+  const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+  const L=cs.map(x=>x.len),P=cs.filter(x=>x.pd).map(x=>x.pd),Q=cs.filter(x=>x.post!=null).map(x=>x.post);
+  return{n:cs.length,len:avg(L),lmin:L.length?Math.min(...L):null,lmax:L.length?Math.max(...L):null,pd:avg(P),post:avg(Q)};
+}
+const num=v=>v==null?'–':String(v).replace('.',',');
+
+/* ---------- rendu ---------- */
+function stampHTML(r,big){
+  const inner=r.stamp==='blanc'?BABY:r.stamp==='vide'?'?':'';
+  const cnt=r.pc>=1&&r.pc<=3?`<span class="cnt">${r.pc}</span>`:'';
+  const pk=r.peak?'<span class="pk">S</span>':'';
+  return big
+    ?`<div class="cell"><small>J${r.n}</small><button class="st s-${r.stamp}${r.date===todayS()?' today':''}" data-d="${r.date}" aria-label="${esc(fLong(r.date))}, jour ${r.n}">${inner}${cnt}${pk}</button></div>`
+    :`<button class="hc s-${r.stamp}${r.peak?' peak':''}" data-d="${r.date}" aria-label="${esc(fLong(r.date))}, jour ${r.n}${r.peak?', Sommet':''}">${r.stamp==='blanc'?BABY:r.pc>=1&&r.pc<=3?r.pc:''}</button>`;
+}
+const LEGEND=`<div class="legend"><span><i style="background:var(--red)"></i>Saignement</span><span><i style="background:var(--green)"></i>Sec</span><span><i style="background:#fff;border:1.5px solid #cdbdbf"></i>Glaire, fertilité possible</span><span><i style="background:var(--yellow)"></i>Infertile (pertes inchangées, après Sommet)</span><span><b style="color:var(--berry)">S</b> Sommet · 1 2 3 compte</span></div>`;
+
+function drawToday(){
+  const v=$('v-today'),t=todayS(),c=cycleOf(t);
+  if(!c){
+    v.innerHTML=`<div class="hero"><div class="when">${esc(fLong(t))}</div><h1>Bienvenue</h1><p>Pour commencer, indiquez le premier jour des dernières règles. Vous pourrez ensuite noter chaque soir vos observations.</p>
+      <div class="inline"><input type="date" id="o-date" max="${t}" value="${t}" aria-label="Premier jour des dernières règles"><button class="btn pri" id="o-go">Commencer</button></div>
+      <p class="small mute" style="margin-top:12px">Votre schéma de base (BIP) est réglé sur « sec ». Vous pouvez le changer dans Réglages.</p></div>`;
+    return;
+  }
+  const rows=analyse(c),r=rows[rows.length-1],cand=peakCandidate(c,rows);
+  v.innerHTML=`<div class="hero ${r.st.k}">
+      <div class="when">${esc(fLong(t))} · jour ${r.n} du cycle</div>
+      <h1>${r.st.h}</h1><p>${r.st.s}</p><span class="tag">${esc(r.st.t)}</span>
+      <button class="cta" id="b-note">${r.o?'Modifier l’observation du jour':'Noter l’observation du jour'}</button></div>
+    ${cand?`<div class="banner"><div><b>Sommet probable : ${esc(fLong(cand))}</b><div class="small mute">C’était le dernier jour glissant ou filant, et le lendemain est différent. Le confirmez-vous ? La règle du Sommet ne s’applique qu’après confirmation.</div></div>
+      <div class="row"><button class="btn pri" id="pk-yes" data-d="${cand}">Oui, c’était le Sommet</button><button class="btn" id="pk-no" data-d="${cand}">Pas encore</button></div></div>`:''}
+    <div class="card"><h3>Cycle en cours</h3><div class="small mute">Depuis le ${esc(fLong(c.start))} · touchez un jour pour le modifier</div>
+      <div class="grid">${rows.map(x=>stampHTML(x,true)).join('')}</div>${LEGEND}</div>`;
+}
+
+function drawCycles(){
+  const v=$('v-cycles'),cs=cycles().reverse(),s=stats();
+  if(!cs.length){v.innerHTML='<div class="card"><h2>Cycles</h2><p class="mute">Aucun cycle pour l’instant.</p></div>';return}
+  const maxLen=Math.max(...cs.map(c=>diff(c.start,c.end)+1),28);
+  const ruler=`<div class="hrow ruler">${Array.from({length:maxLen},(_,i)=>`<span class="hc">${i+1}</span>`).join('')}</div>`;
+  const rows=cs.map(c=>{
+    const rs=analyse(c),len=rs.length,p=S.meta.peaks[c.start];
+    const info=`${len} jour${len>1?'s':''}${c.done?'':' (en cours)'}${p?` · Sommet J${diff(c.start,p)+1}`:''}`;
+    return `<div class="hlab">${esc(fShort(c.start))} <span>· ${esc(info)}</span></div><div class="hrow">${rs.map(x=>stampHTML(x,false)).join('')}</div>`;
+  }).join('');
+  v.innerHTML=`<div class="card"><h2 style="font-size:24px;font-weight:800">Mes cycles</h2>
+    <div class="stats">
+      <div class="stat"><b>${num(s.len)}</b><span>jours en moyenne${s.n?` (${s.lmin}–${s.lmax})`:''}</span></div>
+      <div class="stat"><b>${s.pd==null?'–':'J'+num(s.pd)}</b><span>Sommet en moyenne</span></div>
+      <div class="stat"><b>${num(s.post)}</b><span>jours après le Sommet</span></div>
+      <div class="stat"><b>${s.n}</b><span>cycle${s.n>1?'s':''} terminé${s.n>1?'s':''}</span></div>
+    </div>
+    <p class="small mute" style="margin:10px 0 0">Cycles alignés sur le 1er jour des règles. Faites défiler vers la droite ; touchez un jour pour le modifier.</p>
+    <div class="scroll hist">${ruler}${rows}</div>${LEGEND}</div>`;
+}
+
+function drawSet(){
+  const v=$('v-set'),b=S.meta.bip,t=todayS();
+  const opt=(name,obj,cur)=>Object.entries(obj).map(([k,l])=>`<input type="radio" name="${name}" id="${name}-${k}" value="${k}"${cur===k?' checked':''}><label for="${name}-${k}">${l[0].toUpperCase()+l.slice(1)}</label>`).join('');
+  v.innerHTML=`<div class="card"><h2>Mon schéma de base (BIP)</h2>
+    <p class="mute small">Ce qui reste identique jour après jour avant l’ovulation. Tout autre ressenti est traité comme un changement.</p>
+    <div class="fld"><div class="seg">
+      <input type="radio" name="bt" id="bt-sec" value="sec"${b.type==='sec'?' checked':''}><label for="bt-sec">Sec, rien</label>
+      <input type="radio" name="bt" id="bt-per" value="pertes"${b.type==='pertes'?' checked':''}><label for="bt-per">Pertes inchangées</label></div></div>
+    <div id="bip-more" ${b.type==='pertes'?'':'hidden'}>
+      <div class="fld"><b>Sensation habituelle</b><div class="seg">${opt('bs',SENS,b.sens)}</div></div>
+      <div class="fld"><b>Aspect habituel</b><div class="seg">${opt('ba',ASP,b.asp)}</div></div>
+    </div></div>
+
+    <div class="card"><h2>Débuts de cycle</h2>
+    <p class="mute small">Pour saisir un cycle passé, ajoutez son 1er jour de règles puis touchez ses jours dans l’onglet Cycles.</p>
+    <div class="inline"><input type="date" id="c-date" max="${t}" aria-label="Premier jour d’un cycle"><button class="btn pri" id="c-add">Ajouter</button></div>
+    <ul class="starts">${[...S.meta.starts].reverse().map(s=>`<li><span>${esc(fLong(s))}${S.meta.peaks[s]?` · Sommet le ${esc(fShort(S.meta.peaks[s]))}`:''}</span><button class="btn" data-rm="${s}">${ui.confirmDel===s?'Confirmer ?':'Retirer'}</button></li>`).join('')}</ul></div>
+
+    <div class="card"><h2>Comment l’app applique les règles</h2><ul>
+      <li><b>Règle 1</b> : pas de rapport les jours de règles abondantes.</li>
+      <li><b>Règle 2</b> : pendant le BIP, rapport possible le soir, un soir sur deux. Le lendemain d’un rapport est marqué d’un tampon blanc.</li>
+      <li><b>Règle 3</b> : tout changement (sensation, aspect ou saignement léger) → attendre. Si le BIP revient, 3 jours complets de BIP, puis rapport possible le 4e soir.</li>
+      <li><b>Règle du Sommet</b> : le Sommet est le dernier jour glissant. L’app le propose, vous le confirmez. Infertile dès le matin du 4e jour après.</li>
+      <li>Par prudence, un jour non noté compte comme potentiellement fertile, et un saignement léger compte comme un changement.</li></ul></div>
+
+    <div class="card"><h2>À savoir</h2>
+      <p>Cet outil aide à tenir le tableau, il ne remplace pas l’apprentissage avec une monitrice accréditée de la méthode (WOOMB France propose des formations avec suivi des tableaux). L’efficacité dépend surtout de l’observation et du respect des règles.</p>
+      <p class="small mute">Installation : dans Safari, Partager → « Sur l’écran d’accueil », puis ouvrez toujours l’app depuis son icône. Pour le rappel du soir, créez un rappel quotidien dans l’app Rappels.</p></div>
+
+    <div class="card"><h2>Mes données</h2>
+      <p>Vos observations restent uniquement sur cet iPhone, dans cette app : rien n’est envoyé nulle part. Si l’app est supprimée de l’écran d’accueil, elles sont perdues. Faites donc une sauvegarde de temps en temps.</p>
+      <div class="inline"><button class="btn pri" id="bk-save">Sauvegarder (fichier)</button><label class="btn" for="bk-file" style="display:inline-grid;place-items:center">Restaurer…</label><input type="file" id="bk-file" accept=".json,application/json" hidden></div>
+      <p class="small mute" id="bk-msg" style="margin-top:8px">${S.meta.lastBackup?'Dernière sauvegarde : '+esc(fLong(S.meta.lastBackup)):'Aucune sauvegarde pour l’instant.'}</p></div>`;
+}
+
+function render(){
+  for(const k of['today','cycles','set']){$('v-'+k).hidden=ui.tab!==k;$('t-'+k).toggleAttribute('aria-current',ui.tab===k);if(ui.tab===k)$('t-'+k).setAttribute('aria-current','page')}
+  if(ui.tab==='today')drawToday();else if(ui.tab==='cycles')drawCycles();else drawSet();
+  drawSync();
+}
+
+/* ---------- feuille de saisie ---------- */
+const radios=n=>[...document.querySelectorAll(`#sheet input[name=${n}]`)];
+const setR=(n,v)=>radios(n).forEach(i=>i.checked=i.value===(v??''));
+const getR=n=>(radios(n).find(i=>i.checked)||{}).value;
+function readForm(){return{sens:getR('sens')||null,asp:getR('asp')||null,sang:getR('sang')||'',rap:$('f-rap').checked,nw:$('f-new').checked,pk:$('f-pk').checked,note:$('f-note').value}}
+function openSheet(d,draft){
+  if(d>todayS())return;
+  ui.edit=d;
+  const o=S.days[d]||{},c=cycleOf(d);
+  const f=draft||{sens:o.sens,asp:o.asp,sang:o.sang||'',rap:!!o.rapport,nw:S.meta.starts.includes(d),pk:!!c&&S.meta.peaks[c.start]===d,note:o.note||''};
+  if(!draft&&!S.days[d]&&c){const p=S.meta.peaks[c.start];if(p&&diff(p,d)>=4)f.nw=false}
+  $('sh-title').textContent=fLong(d);
+  $('sh-sub').textContent=c?`Jour ${diff(c.start,d)+1} du cycle`:'Avant le premier cycle enregistré';
+  setR('sens',f.sens);setR('asp',f.asp);setR('sang',f.sang);
+  $('f-rap').checked=f.rap;$('f-new').checked=f.nw;$('f-pk').checked=f.pk;$('f-note').value=f.note||'';
+  $('f-err').textContent='';$('f-del').hidden=!S.days[d];
+  document.body.classList.add('open');
+  setTimeout(()=>$('sh-x').focus({preventScroll:true}),50);
+}
+function closeSheet(){document.body.classList.remove('open');ui.edit=null}
+function saveSheet(){
+  const d=ui.edit,f=readForm();
+  if(f.sang!=='abondant'&&(!f.sens||!f.asp)){$('f-err').textContent='Choisissez la sensation et l’aspect.';return}
+  S.days[d]={sens:f.sens,asp:f.asp,sang:f.sang||null,rapport:f.rap,note:f.note.trim(),saved:Date.now()};
+  putDay(d);
+  const st=new Set(S.meta.starts);
+  if(f.nw)st.add(d);else if(st.has(d)&&st.size>1)st.delete(d);
+  S.meta.starts=[...st].sort();
+  const c=cycleOf(d);
+  if(c){if(f.pk&&c.start!==d)S.meta.peaks[c.start]=d;else if(S.meta.peaks[c.start]===d)delete S.meta.peaks[c.start]}
+  putMeta();closeSheet();render();
+}
+function deleteDay(){
+  const d=ui.edit;if(!S.days[d])return;
+  delete S.days[d];delDay(d);
+  const c=cycleOf(d);if(c&&S.meta.peaks[c.start]===d){delete S.meta.peaks[c.start];putMeta()}
+  closeSheet();render();
+}
+
+/* ---------- événements ---------- */
+$('sheet').addEventListener('submit',e=>{e.preventDefault();saveSheet()});
+$('sh-x').addEventListener('click',closeSheet);
+$('sh-bg').addEventListener('click',closeSheet);
+$('f-del').addEventListener('click',deleteDay);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.edit)closeSheet()});
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){ui.tab=b.dataset.tab;ui.confirmDel=null;render();scrollTo(0,0)}});
+for(const id of['v-today','v-cycles','v-set'])$(id).addEventListener('click',e=>{
+  const s=e.target.closest('[data-d]');
+  if(e.target.closest('#b-note'))return openSheet(todayS());
+  if(e.target.closest('#o-go')){const d=$('o-date').value;if(d&&d<=todayS()){S.meta.starts=[d];putMeta();render()}return}
+  if(e.target.closest('#pk-yes')){const d=s.dataset.d,c=cycleOf(d);S.meta.peaks[c.start]=d;putMeta();render();return}
+  if(e.target.closest('#pk-no')){const d=s.dataset.d,c=cycleOf(d);S.meta.dismiss[c.start]=d;putMeta();render();return}
+  if(e.target.closest('#c-add')){const d=$('c-date').value;if(d&&d<=todayS()&&!S.meta.starts.includes(d)){S.meta.starts=[...S.meta.starts,d].sort();putMeta();render()}return}
+  const rm=e.target.closest('[data-rm]');
+  if(rm){const d=rm.dataset.rm;if(ui.confirmDel===d){if(S.meta.starts.length>1){S.meta.starts=S.meta.starts.filter(x=>x!==d);delete S.meta.peaks[d];putMeta()}ui.confirmDel=null}else ui.confirmDel=d;render();return}
+  if(s)openSheet(s.dataset.d);
+});
+$('v-set').addEventListener('change',e=>{
+  const n=e.target.name;if(!['bt','bs','ba'].includes(n))return;
+  const b=S.meta.bip;
+  if(n==='bt')b.type=e.target.value;if(n==='bs')b.sens=e.target.value;if(n==='ba')b.asp=e.target.value;
+  putMeta();$('bip-more').hidden=b.type!=='pertes';
+});
+
+/* ---------- sauvegarde / restauration ---------- */
+$('v-set').addEventListener('click',async e=>{
+  if(!e.target.closest('#bk-save'))return;
+  S.meta.lastBackup=todayS();saveLocal();
+  const name=`carnet-billings-${todayS()}.json`,txt=JSON.stringify({app:'carnet-billings',v:1,...S},null,1);
+  const file=new File([txt],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Sauvegarde Carnet Billings'});render();return}}catch(err){if(err&&err.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();render();
+});
+$('v-set').addEventListener('change',e=>{
+  if(e.target.id!=='bk-file'||!e.target.files[0])return;
+  const r=new FileReader();
+  r.onload=()=>{try{
+    const j=JSON.parse(r.result);
+    if(j.app!=='carnet-billings'||!j.days||!j.meta)throw 0;
+    S.days=j.days;S.meta=normMeta(j.meta);saveLocal();render();
+    $('bk-msg').textContent='Sauvegarde restaurée.';
+  }catch(err){$('bk-msg').textContent='Ce fichier n’est pas une sauvegarde du carnet.'}};
+  r.readAsText(e.target.files[0]);
+});
+
+/* ---------- démarrage ---------- */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('visibilitychange',()=>{if(!document.hidden&&!ui.edit)render()});
+render();
+}
+</script>
+</body>
+</html>
